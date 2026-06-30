@@ -5,86 +5,403 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Monthly Savings Vault</title>
 <style>
-  :root { color-scheme: light dark; }
+  :root {
+    color-scheme: light dark;
+    --bg: #f4f6f8;
+    --surface: #ffffff;
+    --surface-2: #f8fafb;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --accent: #0d9488;
+    --accent-hover: #0f766e;
+    --accent-soft: #ccfbf1;
+    --success: #15803d;
+    --success-bg: #dcfce7;
+    --danger: #b91c1c;
+    --danger-bg: #fee2e2;
+    --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 4px 12px rgba(15, 23, 42, 0.04);
+    --radius: 14px;
+    --radius-sm: 10px;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1a2332;
+      --border: #2d3748;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #2dd4bf;
+      --accent-hover: #5eead4;
+      --accent-soft: #134e4a;
+      --success: #4ade80;
+      --success-bg: #14532d;
+      --danger: #f87171;
+      --danger-bg: #7f1d1d;
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.3), 0 4px 12px rgba(0, 0, 0, 0.2);
+    }
+  }
+
+  * { box-sizing: border-box; }
+
   body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    max-width: 560px;
-    margin: 40px auto;
-    padding: 0 20px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 24px 16px 40px;
     line-height: 1.5;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100dvh;
   }
-  h1 { font-size: 1.4rem; }
+
+  .page-header {
+    margin-bottom: 24px;
+    text-align: center;
+  }
+
+  .logo {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    margin-bottom: 12px;
+  }
+
+  h1 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin: 0 0 6px;
+  }
+
+  .subtitle {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--muted);
+  }
+
   .card {
-    border: 1px solid #8884;
-    border-radius: 10px;
-    padding: 16px 20px;
-    margin-bottom: 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow);
   }
-  .row { display: flex; justify-content: space-between; padding: 4px 0; }
-  .row span:first-child { opacity: 0.7; }
-  button {
-    padding: 8px 14px;
-    border-radius: 6px;
-    border: 1px solid #8884;
-    cursor: pointer;
-    font-size: 0.95rem;
-  }
-  button:disabled { opacity: 0.5; cursor: not-allowed; }
-  input[type="text"] {
-    padding: 8px;
-    border-radius: 6px;
-    border: 1px solid #8884;
-    width: 140px;
-    font-size: 0.95rem;
-  }
-  .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
-  #status { font-size: 0.85rem; opacity: 0.8; min-height: 1.2em; white-space: pre-wrap; }
-  .pill {
-    display: inline-block;
-    padding: 2px 8px;
-    border-radius: 999px;
+
+  .card-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 14px;
     font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
   }
-  .open { background: #1a7f3722; color: #1a7f37; }
-  .closed { background: #cf222e22; color: #cf222e; }
+
+  .card-title svg {
+    width: 16px;
+    height: 16px;
+    opacity: 0.8;
+  }
+
+  .balance-hero {
+    text-align: center;
+    padding: 24px 20px;
+    background: linear-gradient(135deg, var(--accent-soft) 0%, var(--surface) 100%);
+    border-color: color-mix(in srgb, var(--accent) 25%, var(--border));
+  }
+
+  .balance-label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+
+  .balance-value {
+    font-size: 2rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.2;
+    color: var(--text);
+  }
+
+  .balance-value .unit {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--muted);
+    margin-left: 4px;
+  }
+
+  .row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.92rem;
+  }
+
+  .row:last-child { border-bottom: none; padding-bottom: 0; }
+  .row:first-of-type { padding-top: 0; }
+
+  .row-label { color: var(--muted); flex-shrink: 0; }
+
+  .row-value {
+    font-weight: 500;
+    text-align: right;
+    word-break: break-all;
+  }
+
+  .mono {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 0.85rem;
+  }
+
+  .wallet-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .wallet-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  button {
+    padding: 10px 16px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-weight: 600;
+    transition: background 0.15s, border-color 0.15s, transform 0.1s;
+  }
+
+  button:hover:not(:disabled) {
+    background: var(--border);
+  }
+
+  button:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+
+  button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  button.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    button.primary { color: #0b1120; }
+  }
+
+  button.primary:hover:not(:disabled) {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+  }
+
+  button.ghost {
+    background: transparent;
+  }
+
+  .section-heading {
+    margin: 0 0 4px;
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  .section-desc {
+    margin: 0 0 16px;
+    font-size: 0.85rem;
+    color: var(--muted);
+    line-height: 1.45;
+  }
+
+  .badge {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: var(--surface-2);
+    color: var(--muted);
+    vertical-align: middle;
+    margin-left: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: stretch;
+  }
+
+  .input-wrap {
+    flex: 1;
+    min-width: 140px;
+    position: relative;
+  }
+
+  input[type="text"] {
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 0.95rem;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+
+  input[type="text"]::placeholder { color: var(--muted); opacity: 0.7; }
+
+  input[type="text"]:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent);
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .pill::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .open { background: var(--success-bg); color: var(--success); }
+  .closed { background: var(--danger-bg); color: var(--danger); }
+
+  #status {
+    font-size: 0.85rem;
+    color: var(--muted);
+    min-height: 1.4em;
+    white-space: pre-wrap;
+    text-align: center;
+    padding: 10px 14px;
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    transition: color 0.15s, border-color 0.15s;
+  }
+
+  #status:not(:empty) {
+    margin-top: 4px;
+  }
+
+  #status.error {
+    color: var(--danger);
+    border-color: color-mix(in srgb, var(--danger) 30%, var(--border));
+    background: var(--danger-bg);
+  }
+
+  #withdrawCard.owner-hidden {
+    opacity: 0.65;
+  }
 </style>
 </head>
 <body>
 
-<h1>Monthly Savings Vault</h1>
+<header class="page-header">
+  <div class="logo" aria-hidden="true">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/>
+    </svg>
+  </div>
+  <h1>Monthly Savings Vault</h1>
+  <p class="subtitle">Save USDT on BSC · withdraw on days 1–3 each month</p>
+</header>
 
 <div class="card">
-  <div class="row"><span>Wallet</span><span id="account">not connected</span></div>
-  <div class="row"><span>Network</span><span id="network">-</span></div>
-  <button id="connectBtn">Connect Wallet</button>
+  <div class="card-title">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>
+    Wallet
+  </div>
+  <div class="row"><span class="row-label">Address</span><span class="row-value mono" id="account">not connected</span></div>
+  <div class="row"><span class="row-label">Network</span><span class="row-value" id="network">—</span></div>
+  <div class="wallet-row" style="margin-top:14px">
+    <button id="connectBtn" class="primary" style="width:100%">Connect Wallet</button>
+  </div>
+</div>
+
+<div class="card balance-hero">
+  <div class="balance-label">Vault balance</div>
+  <div class="balance-value" id="vaultBalance">—<span class="unit">USDT</span></div>
 </div>
 
 <div class="card">
-  <div class="row"><span>Vault balance</span><span id="vaultBalance">-</span></div>
-  <div class="row"><span>Day of month (UTC)</span><span id="dayOfMonth">-</span></div>
-  <div class="row"><span>Withdrawal window</span><span id="windowStatus">-</span></div>
-  <div class="row"><span>Owner</span><span id="ownerAddr">-</span></div>
+  <div class="card-title">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+    Vault status
+  </div>
+  <div class="row"><span class="row-label">Day of month (UTC)</span><span class="row-value" id="dayOfMonth">—</span></div>
+  <div class="row"><span class="row-label">Withdrawal window</span><span class="row-value" id="windowStatus">—</span></div>
+  <div class="row"><span class="row-label">Owner</span><span class="row-value mono" id="ownerAddr">—</span></div>
 </div>
 
 <div class="card">
-  <h3 style="margin-top:0">Deposit</h3>
-  <p style="opacity:0.7; font-size:0.85rem; margin-top:-8px">Anyone can deposit USDT into the vault.</p>
+  <h2 class="section-heading">Deposit</h2>
+  <p class="section-desc">Anyone can deposit USDT into the vault.</p>
   <div class="actions">
-    <input type="text" id="depositAmount" placeholder="Amount (USDT)" />
-    <button id="depositBtn" disabled>Approve + Deposit</button>
+    <div class="input-wrap">
+      <input type="text" id="depositAmount" placeholder="Amount (USDT)" inputmode="decimal" />
+    </div>
+    <button id="depositBtn" class="primary" disabled>Approve + Deposit</button>
   </div>
 </div>
 
 <div class="card" id="withdrawCard">
-  <h3 style="margin-top:0">Withdraw <span style="font-weight:normal; opacity:0.6; font-size:0.8rem">(owner only)</span></h3>
+  <h2 class="section-heading">Withdraw<span class="badge">owner only</span></h2>
+  <p class="section-desc">Available during the withdrawal window at the start of each month.</p>
   <div class="actions">
-    <input type="text" id="withdrawAmount" placeholder="Amount (USDT)" />
+    <div class="input-wrap">
+      <input type="text" id="withdrawAmount" placeholder="Amount (USDT)" inputmode="decimal" />
+    </div>
     <button id="withdrawBtn" disabled>Withdraw</button>
-    <button id="withdrawAllBtn" disabled>Withdraw All</button>
+    <button id="withdrawAllBtn" class="ghost" disabled>Withdraw All</button>
   </div>
 </div>
 
-<div id="status"></div>
+<div id="status" role="status" aria-live="polite"></div>
 
 <script type="module">
 import { ethers } from "https://cdn.jsdelivr.net/npm/ethers@6.13.4/+esm";
@@ -120,8 +437,9 @@ let provider, signer, savings, token, account, isOwner = false;
 
 const $ = (id) => document.getElementById(id);
 const setStatus = (msg, isError = false) => {
-  $("status").textContent = msg;
-  $("status").style.color = isError ? "#cf222e" : "";
+  const el = $("status");
+  el.textContent = msg;
+  el.classList.toggle("error", isError);
 };
 
 function fmt(amountWei) {
@@ -148,13 +466,15 @@ async function connect() {
 
     const net = await provider.getNetwork();
     $("network").textContent = net.chainId === BSC_CHAIN_ID ? "BSC Mainnet" : `Chain ${net.chainId} (expected BSC)`;
-    $("account").textContent = `${account.slice(0, 6)}...${account.slice(-4)}`;
+    $("account").textContent = `${account.slice(0, 6)}…${account.slice(-4)}`;
 
     savings = new ethers.Contract(SAVINGS_ADDRESS, SAVINGS_ABI, signer);
     const tokenAddr = await savings.token();
     token = new ethers.Contract(tokenAddr, ERC20_ABI, signer);
 
     $("depositBtn").disabled = false;
+    $("connectBtn").textContent = "Connected";
+    $("connectBtn").disabled = true;
 
     await refresh();
 
@@ -175,9 +495,9 @@ async function refresh() {
     savings.isWithdrawalOpen()
   ]);
 
-  $("vaultBalance").textContent = `${fmt(vaultBal)} USDT`;
-  $("ownerAddr").textContent = `${owner.slice(0, 6)}...${owner.slice(-4)}`;
-  $("dayOfMonth").textContent = `${day} (window: days 1-${windowDays})`;
+  $("vaultBalance").innerHTML = `${fmt(vaultBal)}<span class="unit">USDT</span>`;
+  $("ownerAddr").textContent = `${owner.slice(0, 6)}…${owner.slice(-4)}`;
+  $("dayOfMonth").textContent = `Day ${day} · window days 1–${windowDays}`;
   $("windowStatus").innerHTML = open
     ? `<span class="pill open">open</span>`
     : `<span class="pill closed">closed</span>`;
@@ -185,6 +505,7 @@ async function refresh() {
   isOwner = account && owner.toLowerCase() === account.toLowerCase();
   $("withdrawBtn").disabled = !(isOwner && open);
   $("withdrawAllBtn").disabled = !(isOwner && open);
+  $("withdrawCard").classList.toggle("owner-hidden", account && !isOwner);
 }
 
 async function deposit() {
