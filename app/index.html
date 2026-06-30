@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Monthly Savings Vault</title>
+<style>
+  :root { color-scheme: light dark; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    max-width: 560px;
+    margin: 40px auto;
+    padding: 0 20px;
+    line-height: 1.5;
+  }
+  h1 { font-size: 1.4rem; }
+  .card {
+    border: 1px solid #8884;
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin-bottom: 16px;
+  }
+  .row { display: flex; justify-content: space-between; padding: 4px 0; }
+  .row span:first-child { opacity: 0.7; }
+  button {
+    padding: 8px 14px;
+    border-radius: 6px;
+    border: 1px solid #8884;
+    cursor: pointer;
+    font-size: 0.95rem;
+  }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  input[type="text"] {
+    padding: 8px;
+    border-radius: 6px;
+    border: 1px solid #8884;
+    width: 140px;
+    font-size: 0.95rem;
+  }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+  #status { font-size: 0.85rem; opacity: 0.8; min-height: 1.2em; white-space: pre-wrap; }
+  .pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+  }
+  .open { background: #1a7f3722; color: #1a7f37; }
+  .closed { background: #cf222e22; color: #cf222e; }
+</style>
+</head>
+<body>
+
+<h1>Monthly Savings Vault</h1>
+
+<div class="card">
+  <div class="row"><span>Wallet</span><span id="account">not connected</span></div>
+  <div class="row"><span>Network</span><span id="network">-</span></div>
+  <button id="connectBtn">Connect Wallet</button>
+</div>
+
+<div class="card">
+  <div class="row"><span>Vault balance</span><span id="vaultBalance">-</span></div>
+  <div class="row"><span>Day of month (UTC)</span><span id="dayOfMonth">-</span></div>
+  <div class="row"><span>Withdrawal window</span><span id="windowStatus">-</span></div>
+  <div class="row"><span>Owner</span><span id="ownerAddr">-</span></div>
+</div>
+
+<div class="card">
+  <h3 style="margin-top:0">Deposit</h3>
+  <p style="opacity:0.7; font-size:0.85rem; margin-top:-8px">Anyone can deposit USDT into the vault.</p>
+  <div class="actions">
+    <input type="text" id="depositAmount" placeholder="Amount (USDT)" />
+    <button id="depositBtn" disabled>Approve + Deposit</button>
+  </div>
+</div>
+
+<div class="card" id="withdrawCard">
+  <h3 style="margin-top:0">Withdraw <span style="font-weight:normal; opacity:0.6; font-size:0.8rem">(owner only)</span></h3>
+  <div class="actions">
+    <input type="text" id="withdrawAmount" placeholder="Amount (USDT)" />
+    <button id="withdrawBtn" disabled>Withdraw</button>
+    <button id="withdrawAllBtn" disabled>Withdraw All</button>
+  </div>
+</div>
+
+<div id="status"></div>
+
+<script type="module">
+import { ethers } from "https://cdn.jsdelivr.net/npm/ethers@6.13.4/+esm";
+
+// --- Configuration -------------------------------------------------------
+// Fill in your deployed vault address after running `npm run deploy:bsc`.
+const SAVINGS_ADDRESS = "0x0000000000000000000000000000000000dEaD"; // <-- replace me
+const BSC_CHAIN_ID = 56n;
+const TOKEN_DECIMALS = 18; // BSC USDT uses 18 decimals
+
+const SAVINGS_ABI = [
+  "function owner() view returns (address)",
+  "function token() view returns (address)",
+  "function windowDays() view returns (uint256)",
+  "function balance() view returns (uint256)",
+  "function isWithdrawalOpen() view returns (bool)",
+  "function currentDayOfMonth() view returns (uint256)",
+  "function deposit(uint256 amount)",
+  "function withdraw(uint256 amount)",
+  "function withdrawAll()",
+  "event Deposited(address indexed from, uint256 amount)",
+  "event Withdrawn(address indexed to, uint256 amount)"
+];
+
+const ERC20_ABI = [
+  "function approve(address spender, uint256 amount) returns (bool)",
+  "function allowance(address owner, address spender) view returns (uint256)",
+  "function balanceOf(address account) view returns (uint256)"
+];
+
+// --- State -----------------------------------------------------------------
+let provider, signer, savings, token, account, isOwner = false;
+
+const $ = (id) => document.getElementById(id);
+const setStatus = (msg, isError = false) => {
+  $("status").textContent = msg;
+  $("status").style.color = isError ? "#cf222e" : "";
+};
+
+function fmt(amountWei) {
+  return Number(ethers.formatUnits(amountWei, TOKEN_DECIMALS)).toLocaleString(undefined, { maximumFractionDigits: 4 });
+}
+
+function parseAmount(input) {
+  if (!input || isNaN(Number(input)) || Number(input) <= 0) {
+    throw new Error("Enter a valid amount");
+  }
+  return ethers.parseUnits(input, TOKEN_DECIMALS);
+}
+
+async function connect() {
+  if (!window.ethereum) {
+    setStatus("No wallet found. Install MetaMask.", true);
+    return;
+  }
+  try {
+    provider = new ethers.BrowserProvider(window.ethereum);
+    await provider.send("eth_requestAccounts", []);
+    signer = await provider.getSigner();
+    account = await signer.getAddress();
+
+    const net = await provider.getNetwork();
+    $("network").textContent = net.chainId === BSC_CHAIN_ID ? "BSC Mainnet" : `Chain ${net.chainId} (expected BSC)`;
+    $("account").textContent = `${account.slice(0, 6)}...${account.slice(-4)}`;
+
+    savings = new ethers.Contract(SAVINGS_ADDRESS, SAVINGS_ABI, signer);
+    const tokenAddr = await savings.token();
+    token = new ethers.Contract(tokenAddr, ERC20_ABI, signer);
+
+    $("depositBtn").disabled = false;
+
+    await refresh();
+
+    window.ethereum.on("accountsChanged", () => location.reload());
+    window.ethereum.on("chainChanged", () => location.reload());
+  } catch (err) {
+    setStatus(err.message ?? String(err), true);
+  }
+}
+
+async function refresh() {
+  if (!savings) return;
+  const [vaultBal, owner, day, windowDays, open] = await Promise.all([
+    savings.balance(),
+    savings.owner(),
+    savings.currentDayOfMonth(),
+    savings.windowDays(),
+    savings.isWithdrawalOpen()
+  ]);
+
+  $("vaultBalance").textContent = `${fmt(vaultBal)} USDT`;
+  $("ownerAddr").textContent = `${owner.slice(0, 6)}...${owner.slice(-4)}`;
+  $("dayOfMonth").textContent = `${day} (window: days 1-${windowDays})`;
+  $("windowStatus").innerHTML = open
+    ? `<span class="pill open">open</span>`
+    : `<span class="pill closed">closed</span>`;
+
+  isOwner = account && owner.toLowerCase() === account.toLowerCase();
+  $("withdrawBtn").disabled = !(isOwner && open);
+  $("withdrawAllBtn").disabled = !(isOwner && open);
+}
+
+async function deposit() {
+  try {
+    const amount = parseAmount($("depositAmount").value);
+    setStatus("Checking allowance...");
+    const current = await token.allowance(account, SAVINGS_ADDRESS);
+    if (current < amount) {
+      setStatus("Requesting approval...");
+      const approveTx = await token.approve(SAVINGS_ADDRESS, amount);
+      await approveTx.wait();
+    }
+    setStatus("Depositing...");
+    const tx = await savings.deposit(amount);
+    await tx.wait();
+    setStatus("Deposit confirmed.");
+    $("depositAmount").value = "";
+    await refresh();
+  } catch (err) {
+    setStatus(err.shortMessage ?? err.message ?? String(err), true);
+  }
+}
+
+async function withdraw() {
+  try {
+    const amount = parseAmount($("withdrawAmount").value);
+    setStatus("Withdrawing...");
+    const tx = await savings.withdraw(amount);
+    await tx.wait();
+    setStatus("Withdrawal confirmed.");
+    $("withdrawAmount").value = "";
+    await refresh();
+  } catch (err) {
+    setStatus(err.shortMessage ?? err.message ?? String(err), true);
+  }
+}
+
+async function withdrawAll() {
+  try {
+    setStatus("Withdrawing all...");
+    const tx = await savings.withdrawAll();
+    await tx.wait();
+    setStatus("Withdrawal confirmed.");
+    await refresh();
+  } catch (err) {
+    setStatus(err.shortMessage ?? err.message ?? String(err), true);
+  }
+}
+
+$("connectBtn").addEventListener("click", connect);
+$("depositBtn").addEventListener("click", deposit);
+$("withdrawBtn").addEventListener("click", withdraw);
+$("withdrawAllBtn").addEventListener("click", withdrawAll);
+</script>
+</body>
+</html>
